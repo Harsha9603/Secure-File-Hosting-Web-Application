@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Files - Secure File Hosting</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-content">
+            <h2>File Hosting</h2>
+            <div class="nav-links">
+                <span id="username-display"></span>
+                <a href="dashboard.html">Dashboard</a>
+                <a href="upload.html">Upload</a>
+                <a href="myfiles.html">My Files</a>
+                <a href="downloads.html">Downloads</a>
+                <button onclick="logout()" class="btn-logout">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h1>My Files</h1>
+        <div id="message" class="message"></div>
+        <div id="filesList" class="files-grid"></div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        const username = localStorage.getItem('username');
+
+        if (!token) {
+            window.location.href = 'login.html';
+        }
+
+        document.getElementById('username-display').textContent = `Hello, ${username}!`;
+
+        async function loadMyFiles() {
+            const messageDiv = document.getElementById('message');
+            const filesListDiv = document.getElementById('filesList');
+
+            try {
+                const response = await fetch('/api/my-files', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                const files = await response.json();
+
+                if (response.ok) {
+                    if (files.length === 0) {
+                        filesListDiv.innerHTML = '<p class="no-files">No files uploaded yet.</p>';
+                        return;
+                    }
+
+                    filesListDiv.innerHTML = files.map(file => `
+                        <div class="file-card">
+                            <h3>${file.originalName}</h3>
+                            <p><strong>Size:</strong> ${formatFileSize(file.size)}</p>
+                            <p><strong>Privacy:</strong> ${file.privacy}</p>
+                            <p><strong>Uploaded:</strong> ${new Date(file.uploaded_at).toLocaleString()}</p>
+                            ${file.privacy === 'private' ? `
+                                <p class="shareable-link"><strong>Shareable Link:</strong><br>
+                                <input type="text" readonly value="${window.location.origin}/api/files/${file._id}/download" 
+                                       onclick="this.select()" style="width: 100%; padding: 5px; margin-top: 5px;">
+                                </p>
+                            ` : ''}
+                            <div class="file-actions">
+                                <button onclick="downloadFile('${file._id}')" class="btn btn-small">Download</button>
+                                <button onclick="deleteFile('${file._id}')" class="btn btn-small btn-danger">Delete</button>
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    messageDiv.textContent = 'Failed to load files';
+                    messageDiv.className = 'message error';
+                }
+            } catch (error) {
+                messageDiv.textContent = 'Server error. Please try again.';
+                messageDiv.className = 'message error';
+            }
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(2) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+            }
+
+        async function downloadFile(fileId) {
+            window.location.href = `/api/files/${fileId}/download`;
+        }
+
+        async function deleteFile(fileId) {
+            if (!confirm('Are you sure you want to delete this file?')) {
+                return;
+            }
+
+            const messageDiv = document.getElementById('message');
+
+            try {
+                const response = await fetch(`/api/files/${fileId}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    messageDiv.textContent = 'File deleted successfully!';
+                    messageDiv.className = 'message success';
+                    loadMyFiles();
+                } else {
+                    messageDiv.textContent = data.message || 'Delete failed';
+                    messageDiv.className = 'message error';
+                }
+            } catch (error) {
+                messageDiv.textContent = 'Server error. Please try again.';
+                messageDiv.className = 'message error';
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('username');
+            window.location.href = 'login.html';
+        }
+
+        loadMyFiles();
+    </script>
+</body>
+</html>

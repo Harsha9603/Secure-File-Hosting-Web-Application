@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upload File - Secure File Hosting</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-content">
+            <h2>File Hosting</h2>
+            <div class="nav-links">
+                <span id="username-display"></span>
+                <a href="dashboard.html">Dashboard</a>
+                <a href="upload.html">Upload</a>
+                <a href="myfiles.html">My Files</a>
+                <a href="downloads.html">Downloads</a>
+                <button onclick="logout()" class="btn-logout">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="form-container">
+            <h1>Upload File</h1>
+            <form id="uploadForm" enctype="multipart/form-data">
+                <div class="form-group">
+                    <label for="file">Choose File (PDF or MP4, Max 20MB)</label>
+                    <input type="file" id="file" name="file" accept=".pdf,.mp4" required>
+                </div>
+                <div class="form-group">
+                    <label for="privacy">Privacy Setting</label>
+                    <select id="privacy" name="privacy" required>
+                        <option value="">Select privacy</option>
+                        <option value="public">Public (Visible to all)</option>
+                        <option value="private">Private (Shareable link only)</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn">Upload File</button>
+            </form>
+            <div id="message" class="message"></div>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        const username = localStorage.getItem('username');
+
+        if (!token) {
+            window.location.href = 'login.html';
+        }
+
+        document.getElementById('username-display').textContent = `Hello, ${username}!`;
+
+        document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const fileInput = document.getElementById('file');
+            const privacy = document.getElementById('privacy').value;
+            const messageDiv = document.getElementById('message');
+
+            if (!fileInput.files[0]) {
+                messageDiv.textContent = 'Please select a file';
+                messageDiv.className = 'message error';
+                return;
+            }
+
+            const file = fileInput.files[0];
+            const maxSize = 20 * 1024 * 1024; // 20MB
+
+            if (file.size > maxSize) {
+                messageDiv.textContent = 'File size exceeds 20MB limit';
+                messageDiv.className = 'message error';
+                return;
+            }
+
+            const allowedTypes = ['.pdf', '.mp4'];
+            const fileName = file.name.toLowerCase();
+            const isValidType = allowedTypes.some(type => fileName.endsWith(type));
+
+            if (!isValidType) {
+                messageDiv.textContent = 'Only PDF and MP4 files are allowed';
+                messageDiv.className = 'message error';
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('privacy', privacy);
+
+            try {
+                messageDiv.textContent = 'Uploading...';
+                messageDiv.className = 'message';
+
+                const response = await fetch('/api/upload', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    messageDiv.textContent = 'File uploaded successfully!';
+                    messageDiv.className = 'message success';
+                    document.getElementById('uploadForm').reset();
+                    setTimeout(() => {
+                        window.location.href = 'myfiles.html';
+                    }, 2000);
+                } else {
+                    messageDiv.textContent = data.message || 'Upload failed';
+                    messageDiv.className = 'message error';
+                }
+            } catch (error) {
+                messageDiv.textContent = 'Server error. Please try again.';
+                messageDiv.className = 'message error';
+            }
+        });
+
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('username');
+            window.location.href = 'login.html';
+        }
+    </script>
+</body>
+</html>

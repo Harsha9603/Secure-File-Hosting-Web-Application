@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Secure File Hosting</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-content">
+            <h2>File Hosting</h2>
+            <div class="nav-links">
+                <span id="username-display"></span>
+                <a href="dashboard.html">Dashboard</a>
+                <a href="upload.html">Upload</a>
+                <a href="myfiles.html">My Files</a>
+                <a href="downloads.html">Downloads</a>
+                <button onclick="logout()" class="btn-logout">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h1>Welcome to Your Dashboard</h1>
+        <div class="dashboard-cards">
+            <div class="card">
+                <h3>📤 Upload Files</h3>
+                <p>Upload new files with public or private access</p>
+                <a href="upload.html" class="btn">Go to Upload</a>
+            </div>
+            <div class="card">
+                <h3>📁 My Files</h3>
+                <p>Manage your uploaded files</p>
+                <a href="myfiles.html" class="btn">View My Files</a>
+            </div>
+            <div class="card">
+                <h3>📥 Public Downloads</h3>
+                <p>Browse and download public files</p>
+                <a href="downloads.html" class="btn">Browse Files</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        const username = localStorage.getItem('username');
+
+        if (!token) {
+            window.location.href = 'login.html';
+        }
+
+        document.getElementById('username-display').textContent = `Hello, ${username}!`;
+
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('username');
+            window.location.href = 'login.html';
+        }
+    </script>
+</body>
+</html>
